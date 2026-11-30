@@ -1,11 +1,28 @@
 """Create a local secret once and first-party SVG cover illustrations."""
 import secrets
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
 if not (ROOT / '.env').exists():
     (ROOT / '.env').write_text('SECRET_KEY=' + secrets.token_hex(32) + '\nDATABASE=instance/platform.sqlite3\nCOOKIE_SECURE=0\n', encoding='utf-8')
+
+# Start from the sanitized, course-filled database committed with the project.
+# Never overwrite an existing local database: it may contain a user's progress.
+database_setting = 'instance/platform.sqlite3'
+for line in (ROOT / '.env').read_text(encoding='utf-8').splitlines():
+    if line.startswith('DATABASE='):
+        database_setting = line.partition('=')[2].strip().strip('"\'') or database_setting
+        break
+database_path = Path(database_setting)
+if not database_path.is_absolute():
+    database_path = ROOT / database_path
+starter_database = ROOT / 'demo' / 'platform.sqlite3'
+if not database_path.exists() and starter_database.exists() and database_path != starter_database:
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(starter_database, database_path)
+    print('Создана локальная база с демонстрационными курсами.')
 
 directory = ROOT / 'static/covers'
 directory.mkdir(exist_ok=True)
